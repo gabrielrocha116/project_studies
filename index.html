@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudyOS — Sistema Operacional de Estudos</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-icon">⬡</span>
+    <span class="logo-text">StudyOS</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+      <span class="nav-icon">◈</span><span>Dashboard</span>
+    </a>
+    <a class="nav-item" data-page="subjects" onclick="navigate('subjects')">
+      <span class="nav-icon">◉</span><span>Matérias</span>
+    </a>
+    <a class="nav-item" data-page="tasks" onclick="navigate('tasks')">
+      <span class="nav-icon">◫</span><span>Tarefas</span>
+      <span class="badge" id="tasks-badge">0</span>
+    </a>
+    <a class="nav-item" data-page="routine" onclick="navigate('routine')">
+      <span class="nav-icon">◷</span><span>Rotina</span>
+    </a>
+    <a class="nav-item" data-page="focus" onclick="navigate('focus')">
+      <span class="nav-icon">◎</span><span>Foco</span>
+    </a>
+    <a class="nav-item" data-page="notes" onclick="navigate('notes')">
+      <span class="nav-icon">◧</span><span>Anotações</span>
+    </a>
+    <a class="nav-item" data-page="exercises" onclick="navigate('exercises')">
+      <span class="nav-icon">◈</span><span>Exercícios</span>
+    </a>
+    <a class="nav-item" data-page="ai-plan" onclick="navigate('ai-plan')">
+      <span class="nav-icon">◌</span><span>Plano IA</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="streak-card">
+      <span class="streak-fire">🔥</span>
+      <div>
+        <div class="streak-num" id="streak-count">0</div>
+        <div class="streak-label">dias seguidos</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main" id="main-content">
+
+  <!-- ═══════════════ DASHBOARD ═══════════════ -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title" id="greeting">Bom dia! 👋</h1>
+        <p class="page-sub">Aqui está seu resumo de hoje</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn-primary" onclick="openModal('modal-add-subject')">+ Nova Matéria</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon" style="color:#f59e0b">⏱</div>
+        <div class="stat-val" id="stat-hours">0h</div>
+        <div class="stat-label">Horas hoje</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="color:#10b981">✓</div>
+        <div class="stat-val" id="stat-tasks-done">0</div>
+        <div class="stat-label">Tarefas feitas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="color:#6366f1">📈</div>
+        <div class="stat-val" id="stat-progress">0%</div>
+        <div class="stat-label">Progresso geral</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="color:#ec4899">📚</div>
+        <div class="stat-val" id="stat-subjects">0</div>
+        <div class="stat-label">Matérias</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Progresso por Matéria</h3>
+        </div>
+        <div id="progress-list">
+          <p class="empty-msg">Nenhuma matéria ainda. <a onclick="navigate('subjects')" style="cursor:pointer;color:var(--accent)">Adicione uma!</a></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Histórico Semanal</h3></div>
+        <div class="chart-wrap">
+          <canvas id="weeklyChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h3>Tarefas de Hoje</h3>
+          <a class="link-sm" onclick="navigate('tasks')">Ver todas →</a>
+        </div>
+        <div id="today-tasks-list">
+          <p class="empty-msg">Sem tarefas para hoje.</p>
+        </div>
+      </div>
+      <div class="card motivation-card">
+        <div class="motivation-quote" id="motivation-quote"></div>
+        <button class="btn-ghost" onclick="newQuote()">Nova frase ↻</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ MATÉRIAS ═══════════════ -->
+  <div class="page" id="page-subjects">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Matérias</h1>
+        <p class="page-sub">Gerencie suas disciplinas de estudo</p>
+      </div>
+      <button class="btn-primary" onclick="openModal('modal-add-subject')">+ Nova Matéria</button>
+    </div>
+    <div class="subjects-grid" id="subjects-grid">
+      <p class="empty-msg">Nenhuma matéria. Clique em "+ Nova Matéria" para começar.</p>
+    </div>
+
+    <!-- SUBJECT DETAIL (hidden by default) -->
+    <div class="subject-detail" id="subject-detail" style="display:none">
+      <button class="btn-ghost back-btn" onclick="closeSubjectDetail()">← Voltar</button>
+      <div class="subject-detail-header">
+        <div class="subject-detail-icon" id="sd-icon">📘</div>
+        <div>
+          <h2 id="sd-title">Matéria</h2>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-track"><div class="progress-bar-fill" id="sd-progress-bar" style="width:0%"></div></div>
+            <span id="sd-progress-pct">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs" id="subject-tabs">
+        <button class="tab active" onclick="switchSubjectTab('lessons', this)">Lições</button>
+        <button class="tab" onclick="switchSubjectTab('tasks', this)">Tarefas</button>
+        <button class="tab" onclick="switchSubjectTab('notes', this)">Anotações</button>
+        <button class="tab" onclick="switchSubjectTab('exercises', this)">Exercícios</button>
+      </div>
+
+      <div id="subject-tab-lessons" class="subject-tab-content">
+        <div class="tab-header">
+          <h3>Lições</h3>
+          <button class="btn-primary" onclick="openAddLesson()">+ Nova Lição</button>
+        </div>
+        <div id="lessons-list"></div>
+      </div>
+
+      <div id="subject-tab-tasks" class="subject-tab-content" style="display:none">
+        <div class="tab-header">
+          <h3>Tarefas da Matéria</h3>
+          <button class="btn-primary" onclick="openAddTaskForSubject()">+ Nova Tarefa</button>
+        </div>
+        <div id="subject-tasks-list"></div>
+      </div>
+
+      <div id="subject-tab-notes" class="subject-tab-content" style="display:none">
+        <div class="tab-header">
+          <h3>Anotações</h3>
+          <button class="btn-primary" onclick="openAddNote()">+ Nova Anotação</button>
+        </div>
+        <div id="subject-notes-list"></div>
+      </div>
+
+      <div id="subject-tab-exercises" class="subject-tab-content" style="display:none">
+        <div class="tab-header">
+          <h3>Exercícios</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select class="select-sm" id="exercise-lesson-select"></select>
+            <button class="btn-primary" onclick="generateExercises()">⚡ Gerar Exercícios</button>
+          </div>
+        </div>
+        <div id="exercises-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ TAREFAS ═══════════════ -->
+  <div class="page" id="page-tasks">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Tarefas</h1>
+        <p class="page-sub">Organize o que precisa fazer</p>
+      </div>
+      <button class="btn-primary" onclick="openModal('modal-add-task')">+ Nova Tarefa</button>
+    </div>
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterTasks('all',this)">Todas</button>
+      <button class="filter-btn" onclick="filterTasks('today',this)">Hoje</button>
+      <button class="filter-btn" onclick="filterTasks('overdue',this)">Atrasadas</button>
+      <button class="filter-btn" onclick="filterTasks('done',this)">Concluídas</button>
+    </div>
+    <div id="tasks-list"></div>
+  </div>
+
+  <!-- ═══════════════ ROTINA ═══════════════ -->
+  <div class="page" id="page-routine">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Rotina Semanal</h1>
+        <p class="page-sub">Organize seus horários de estudo</p>
+      </div>
+      <button class="btn-primary" onclick="openModal('modal-add-block')">+ Novo Bloco</button>
+    </div>
+    <div class="routine-grid" id="routine-grid"></div>
+  </div>
+
+  <!-- ═══════════════ FOCO / POMODORO ═══════════════ -->
+  <div class="page" id="page-focus">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Modo Foco</h1>
+        <p class="page-sub">Pomodoro avançado integrado ao progresso</p>
+      </div>
+    </div>
+    <div class="focus-container">
+      <div class="pomodoro-card">
+        <div class="pomodoro-label" id="pomo-label">Foco</div>
+        <div class="pomodoro-timer" id="pomo-timer">25:00</div>
+        <div class="pomodoro-progress">
+          <svg viewBox="0 0 200 200" class="pomo-ring">
+            <circle cx="100" cy="100" r="90" class="ring-bg"/>
+            <circle cx="100" cy="100" r="90" class="ring-fill" id="ring-fill"/>
+          </svg>
+        </div>
+        <div class="pomo-controls">
+          <button class="btn-pomo" onclick="startPomodoro()" id="pomo-start-btn">▶ Iniciar</button>
+          <button class="btn-pomo secondary" onclick="resetPomodoro()">↺ Resetar</button>
+        </div>
+        <div class="pomo-settings">
+          <label>Matéria:
+            <select id="pomo-subject-sel" class="select-sm" style="margin-left:8px"></select>
+          </label>
+          <label>Foco (min): <input type="number" id="pomo-focus-min" value="25" min="1" max="120" class="input-sm"/></label>
+          <label>Pausa (min): <input type="number" id="pomo-break-min" value="5" min="1" max="30" class="input-sm"/></label>
+        </div>
+      </div>
+      <div class="focus-stats-panel">
+        <h3>Sessões de Hoje</h3>
+        <div id="pomo-sessions-list"><p class="empty-msg">Nenhuma sessão ainda.</p></div>
+        <div class="focus-totals">
+          <div class="focus-total-item">
+            <div class="focus-total-val" id="total-focus-today">0h 0m</div>
+            <div class="focus-total-label">Tempo de foco hoje</div>
+          </div>
+          <div class="focus-total-item">
+            <div class="focus-total-val" id="total-sessions-today">0</div>
+            <div class="focus-total-label">Sessões completas</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ ANOTAÇÕES ═══════════════ -->
+  <div class="page" id="page-notes">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Anotações</h1>
+        <p class="page-sub">Suas notas organizadas por matéria</p>
+      </div>
+      <button class="btn-primary" onclick="openAddNote()">+ Nova Anotação</button>
+    </div>
+    <div class="notes-toolbar">
+      <input type="text" class="search-input" placeholder="🔍 Buscar anotações..." id="notes-search" oninput="searchNotes()"/>
+      <select class="select-sm" id="notes-filter-subject" onchange="searchNotes()">
+        <option value="">Todas as matérias</option>
+      </select>
+    </div>
+    <div class="notes-layout">
+      <div class="notes-sidebar" id="notes-sidebar-list"></div>
+      <div class="notes-editor-area" id="notes-editor-area">
+        <div class="notes-empty-state">
+          <div style="font-size:3rem">📄</div>
+          <p>Selecione ou crie uma anotação</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ EXERCÍCIOS GLOBAL ═══════════════ -->
+  <div class="page" id="page-exercises">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Exercícios</h1>
+        <p class="page-sub">Pratique e teste seus conhecimentos</p>
+      </div>
+    </div>
+    <div class="exercise-selector">
+      <select class="select-lg" id="ex-subject-sel" onchange="updateLessonSelector()">
+        <option value="">Selecionar matéria...</option>
+      </select>
+      <select class="select-lg" id="ex-lesson-sel">
+        <option value="">Selecionar lição...</option>
+      </select>
+      <button class="btn-primary btn-lg" onclick="generateGlobalExercises()">⚡ Gerar Exercícios</button>
+    </div>
+    <div id="global-exercises-container"></div>
+  </div>
+
+  <!-- ═══════════════ PLANO IA ═══════════════ -->
+  <div class="page" id="page-ai-plan">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Gerador de Plano com IA</h1>
+        <p class="page-sub">Crie um plano de estudos personalizado automaticamente</p>
+      </div>
+    </div>
+    <div class="ai-plan-container">
+      <div class="ai-input-card">
+        <h3>Configure seu plano</h3>
+        <div class="form-group">
+          <label>Matéria / Área</label>
+          <input type="text" class="input-full" id="ai-subject-input" placeholder="Ex: Matemática, Programação Python..."/>
+        </div>
+        <div class="form-group">
+          <label>Objetivo</label>
+          <input type="text" class="input-full" id="ai-goal-input" placeholder="Ex: Aprender fundamentos, Preparar para prova..."/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Horas por dia</label>
+            <input type="number" class="input-full" id="ai-hours-day" value="2" min="1" max="12"/>
+          </div>
+          <div class="form-group">
+            <label>Semanas de duração</label>
+            <input type="number" class="input-full" id="ai-weeks" value="4" min="1" max="52"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nível atual</label>
+          <select class="input-full" id="ai-level">
+            <option value="iniciante">Iniciante</option>
+            <option value="intermediario">Intermediário</option>
+            <option value="avancado">Avançado</option>
+          </select>
+        </div>
+        <button class="btn-primary btn-full" onclick="generateAIPlan()">🧠 Gerar Plano Completo</button>
+      </div>
+      <div class="ai-result-card" id="ai-result-card">
+        <div class="ai-empty">
+          <div style="font-size:3rem">🧠</div>
+          <p>Preencha o formulário e gere seu plano personalizado</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main><!-- /main -->
+
+<!-- ═══════════ MODALS ═══════════ -->
+
+<!-- Add Subject -->
+<div class="modal-overlay" id="modal-add-subject">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nova Matéria</h3>
+      <button class="modal-close" onclick="closeModal('modal-add-subject')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Nome da matéria</label>
+        <input type="text" class="input-full" id="new-subject-name" placeholder="Ex: Matemática, Programação..."/>
+      </div>
+      <div class="form-group">
+        <label>Ícone (emoji)</label>
+        <input type="text" class="input-full" id="new-subject-icon" placeholder="📘" maxlength="2"/>
+      </div>
+      <div class="form-group">
+        <label>Cor</label>
+        <input type="color" class="input-color" id="new-subject-color" value="#6366f1"/>
+      </div>
+      <div class="form-group">
+        <label>Descrição (opcional)</label>
+        <input type="text" class="input-full" id="new-subject-desc" placeholder="Breve descrição..."/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('modal-add-subject')">Cancelar</button>
+      <button class="btn-primary" onclick="addSubject()">Criar Matéria</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Task -->
+<div class="modal-overlay" id="modal-add-task">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nova Tarefa</h3>
+      <button class="modal-close" onclick="closeModal('modal-add-task')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Título</label>
+        <input type="text" class="input-full" id="task-title" placeholder="O que precisa fazer?"/>
+      </div>
+      <div class="form-group">
+        <label>Descrição (opcional)</label>
+        <textarea class="input-full" id="task-desc" rows="2" placeholder="Mais detalhes..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Matéria</label>
+          <select class="input-full" id="task-subject"></select>
+        </div>
+        <div class="form-group">
+          <label>Prioridade</label>
+          <select class="input-full" id="task-priority">
+            <option value="low">Baixa</option>
+            <option value="medium" selected>Média</option>
+            <option value="high">Alta</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Prazo</label>
+        <input type="date" class="input-full" id="task-deadline"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('modal-add-task')">Cancelar</button>
+      <button class="btn-primary" onclick="addTask()">Criar Tarefa</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Routine Block -->
+<div class="modal-overlay" id="modal-add-block">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Novo Bloco de Rotina</h3>
+      <button class="modal-close" onclick="closeModal('modal-add-block')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Dia da semana</label>
+          <select class="input-full" id="block-day">
+            <option value="0">Segunda</option>
+            <option value="1">Terça</option>
+            <option value="2">Quarta</option>
+            <option value="3">Quinta</option>
+            <option value="4">Sexta</option>
+            <option value="5">Sábado</option>
+            <option value="6">Domingo</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Matéria</label>
+          <select class="input-full" id="block-subject"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Início</label>
+          <input type="time" class="input-full" id="block-start" value="08:00"/>
+        </div>
+        <div class="form-group">
+          <label>Fim</label>
+          <input type="time" class="input-full" id="block-end" value="09:00"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Tipo</label>
+        <select class="input-full" id="block-type">
+          <option value="study">Estudo</option>
+          <option value="review">Revisão</option>
+          <option value="practice">Prática</option>
+          <option value="exercise">Exercícios</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('modal-add-block')">Cancelar</button>
+      <button class="btn-primary" onclick="addRoutineBlock()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Lesson -->
+<div class="modal-overlay" id="modal-add-lesson">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nova Lição</h3>
+      <button class="modal-close" onclick="closeModal('modal-add-lesson')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Título da Lição</label>
+        <input type="text" class="input-full" id="lesson-title" placeholder="Ex: Introdução, Capítulo 1..."/>
+      </div>
+      <div class="form-group">
+        <label>Conteúdo / Tópicos</label>
+        <textarea class="input-full" id="lesson-content" rows="4"
+          placeholder="Liste os tópicos abordados nesta lição. Ex:&#10;- Variáveis e tipos&#10;- Condicionais&#10;- Loops"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('modal-add-lesson')">Cancelar</button>
+      <button class="btn-primary" onclick="addLesson()">Criar Lição</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Note -->
+<div class="modal-overlay" id="modal-add-note">
+  <div class="modal modal-large">
+    <div class="modal-header">
+      <h3 id="note-modal-title">Nova Anotação</h3>
+      <button class="modal-close" onclick="closeModal('modal-add-note')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>Título</label>
+          <input type="text" class="input-full" id="note-title-input" placeholder="Título da anotação..."/>
+        </div>
+        <div class="form-group">
+          <label>Matéria</label>
+          <select class="input-full" id="note-subject-sel"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Conteúdo</label>
+        <div class="editor-toolbar">
+          <button type="button" onclick="formatNote('bold')"><b>B</b></button>
+          <button type="button" onclick="formatNote('italic')"><i>I</i></button>
+          <button type="button" onclick="insertList()">≡ Lista</button>
+          <button type="button" onclick="insertHeading()">H1</button>
+        </div>
+        <textarea class="input-full note-editor" id="note-content-input" rows="12"
+          placeholder="Escreva sua anotação aqui...&#10;&#10;Use # para títulos&#10;- para listas&#10;**texto** para negrito"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('modal-add-note')">Cancelar</button>
+      <button class="btn-primary" onclick="saveNote()">Salvar Anotação</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
